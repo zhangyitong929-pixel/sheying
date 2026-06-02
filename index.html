@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>摄影师工作室管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0e0e0e;
+  --bg2: #161616;
+  --bg3: #1f1f1f;
+  --bg4: #2a2a2a;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --text: #f0ede8;
+  --text2: #9a9590;
+  --text3: #5a5652;
+  --accent: #c8a97e;
+  --accent2: #8fbe9f;
+  --danger: #c87e7e;
+  --amber: #c8a97e;
+  --mono: 'DM Mono', monospace;
+  --serif: 'Noto Serif SC', serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font-family:var(--serif);min-height:100vh}
+/* Layout */
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+/* Sidebar */
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);padding:2rem 0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.logo{padding:0 1.5rem 2rem;border-bottom:1px solid var(--border);margin-bottom:1.5rem}
+.logo-title{font-size:15px;font-weight:500;letter-spacing:0.08em;color:var(--text)}
+.logo-sub{font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:3px;letter-spacing:0.1em}
+.nav{flex:1}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 1.5rem;font-size:13px;color:var(--text2);cursor:pointer;transition:all 0.15s;letter-spacing:0.04em;border-left:2px solid transparent}
+.nav-item:hover{color:var(--text);background:var(--bg3)}
+.nav-item.active{color:var(--accent);border-left-color:var(--accent);background:rgba(200,169,126,0.06)}
+.nav-icon{width:16px;opacity:0.7;font-size:14px}
+.sidebar-footer{padding:1.5rem;border-top:1px solid var(--border)}
+.sidebar-footer p{font-size:11px;color:var(--text3);font-family:var(--mono);line-height:1.6}
+/* Main */
+.main{background:var(--bg);overflow-y:auto}
+.page{display:none;padding:2.5rem 2.5rem;animation:fadeIn 0.2s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.page-header{margin-bottom:2rem;display:flex;justify-content:space-between;align-items:flex-end}
+.page-title{font-size:24px;font-weight:300;letter-spacing:0.04em}
+.page-sub{font-size:12px;color:var(--text3);font-family:var(--mono);margin-top:4px;letter-spacing:0.06em}
+/* Stat cards */
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:2rem}
+.stat{background:var(--bg2);padding:1.25rem 1.5rem}
+.stat-label{font-size:11px;color:var(--text3);font-family:var(--mono);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:6px}
+.stat-val{font-size:22px;font-weight:300;letter-spacing:-0.02em}
+.stat-val.green{color:var(--accent2)}.stat-val.red{color:var(--danger)}.stat-val.amber{color:var(--amber)}
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:7px 14px;border:1px solid var(--border2);border-radius:4px;background:transparent;color:var(--text2);cursor:pointer;font-family:var(--serif);letter-spacing:0.04em;transition:all 0.15s}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn-primary{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:500}
+.btn-primary:hover{background:#d4b98e;color:var(--bg);border-color:#d4b98e}
+.btn-sm{font-size:11px;padding:4px 10px}
+/* Grid */
+.item-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1.25rem;margin-top:1.5rem}
+.item-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:border-color 0.2s,transform 0.2s;cursor:default}
+.item-card:hover{border-color:var(--border2);transform:translateY(-2px)}
+.item-card.missing{border-color:rgba(200,126,126,0.4);opacity:0.75}
+.item-img{width:100%;aspect-ratio:1;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:3rem;overflow:hidden;position:relative}
+.item-img img{width:100%;height:100%;object-fit:contain}
+.item-img .no-img{font-size:2.5rem;opacity:0.4}
+.checkerboard{background-image:linear-gradient(45deg,#222 25%,transparent 25%),linear-gradient(-45deg,#222 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#222 75%),linear-gradient(-45deg,transparent 75%,#222 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
+.item-info{padding:12px}
+.item-name{font-size:13px;font-weight:500;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-cat{font-size:11px;color:var(--text3);font-family:var(--mono)}
+.item-price{font-size:12px;color:var(--text2);margin-top:4px;font-family:var(--mono)}
+.item-footer{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.badge{font-size:10px;padding:2px 8px;border-radius:20px;font-family:var(--mono);letter-spacing:0.04em}
+.badge-ok{background:rgba(143,190,159,0.15);color:var(--accent2);border:1px solid rgba(143,190,159,0.25)}
+.badge-missing{background:rgba(200,126,126,0.12);color:var(--danger);border:1px solid rgba(200,126,126,0.2)}
+.icon-btns{display:flex;gap:4px}
+.icon-btn{width:24px;height:24px;display:flex;align-items:center;justify-content:center;border:none;background:none;cursor:pointer;color:var(--text3);font-size:12px;border-radius:3px;transition:all 0.15s}
+.icon-btn:hover{background:var(--bg4);color:var(--text)}
+/* Filter tabs */
+.filter-row{display:flex;gap:6px;margin-bottom:1.5rem;border-bottom:1px solid var(--border);padding-bottom:1rem}
+.ftab{font-size:12px;padding:4px 12px;background:none;border:none;color:var(--text3);cursor:pointer;font-family:var(--serif);border-radius:3px;transition:all 0.15s;letter-spacing:0.04em}
+.ftab:hover{color:var(--text);background:var(--bg3)}
+.ftab.active{color:var(--accent);background:rgba(200,169,126,0.08)}
+/* Transactions */
+.tx-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:1.5rem}
+.tx-table th{text-align:left;padding:8px 12px;font-size:10px;font-family:var(--mono);letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);font-weight:400}
+.tx-table td{padding:12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tx-table tr:last-child td{border-bottom:none}
+.tx-table tr:hover td{background:var(--bg2)}
+.tx-dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.tx-dot.income{background:var(--accent2)}.tx-dot.expense{background:var(--danger)}
+.amount-income{color:var(--accent2);font-family:var(--mono)}.amount-expense{color:var(--danger);font-family:var(--mono)}
+/* Modal */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:2rem;width:420px;max-width:95vw;max-height:90vh;overflow-y:auto}
+.modal h3{font-size:16px;font-weight:400;margin-bottom:1.5rem;letter-spacing:0.04em;color:var(--text)}
+.form-group{margin-bottom:1rem}
+.form-group label{display:block;font-size:11px;font-family:var(--mono);letter-spacing:0.08em;color:var(--text3);margin-bottom:5px;text-transform:uppercase}
+.form-group input,.form-group select,.form-group textarea{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:4px;padding:9px 12px;font-size:13px;color:var(--text);font-family:var(--serif);outline:none;transition:border-color 0.15s}
+.form-group input:focus,.form-group select:focus{border-color:var(--accent)}
+.form-group textarea{resize:vertical;min-height:60px}
+.form-group select option{background:var(--bg3)}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--border)}
+/* Upload area */
+.upload-zone{border:1px dashed var(--border2);border-radius:6px;padding:2rem;text-align:center;cursor:pointer;transition:all 0.2s;background:var(--bg3)}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:rgba(200,169,126,0.05)}
+.upload-zone p{font-size:12px;color:var(--text3);margin-top:6px}
+.upload-zone .icon{font-size:2rem;opacity:0.4}
+.preview-wrap{position:relative;margin-top:10px}
+.preview-wrap img{width:100%;max-height:200px;object-fit:contain;border-radius:4px}
+.processing-bar{height:2px;background:var(--border);border-radius:1px;margin-top:8px;overflow:hidden}
+.processing-bar .fill{height:100%;background:var(--accent);width:0;transition:width 0.3s;border-radius:1px}
+.status-text{font-size:11px;font-family:var(--mono);color:var(--accent);margin-top:4px;min-height:16px}
+/* Recent tx in overview */
+.recent-list{margin-top:1.5rem}
+.recent-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.recent-item:last-child{border-bottom:none}
+.recent-desc{flex:1;font-size:13px}
+.recent-meta{font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:2px}
+/* Client Mode */
+#client-mode{display:none;position:fixed;inset:0;z-index:500;background:#f7f5f2;overflow-y:auto;font-family:var(--serif)}
+#client-mode.active{display:block}
+.cm-header{background:#fff;border-bottom:1px solid #e8e4df;padding:1.2rem 2rem;position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+.cm-title{font-size:17px;font-weight:300;letter-spacing:0.06em;color:#1a1a1a}
+.cm-tabs{display:flex;gap:0;border:1px solid #e0dbd5;border-radius:6px;overflow:hidden}
+.cm-tab{padding:7px 18px;font-size:12px;background:none;border:none;cursor:pointer;color:#888;font-family:var(--serif);letter-spacing:0.04em;transition:all 0.15s}
+.cm-tab.active{background:#1a1a1a;color:#fff}
+.cm-count{font-size:13px;color:#aaa;letter-spacing:0.04em;white-space:nowrap}
+.cm-body{max-width:960px;margin:0 auto;padding:2rem 1.5rem 140px}
+.cm-hint{font-size:12px;color:#bbb;text-align:center;padding:1rem 0 1.5rem;letter-spacing:0.04em}
+.cm-group{margin-bottom:2.5rem}
+.cm-group-label{font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#bbb;margin-bottom:1rem;padding-bottom:8px;border-bottom:1px solid #ece8e2}
+.cm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:1rem}
+.cm-card{display:block;cursor:pointer;position:relative;user-select:none}
+.cm-card input{display:none}
+.cm-img{width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:2px solid transparent;transition:border-color 0.2s,transform 0.15s;background:#fff}
+.cm-img.checker{background-image:linear-gradient(45deg,#efefef 25%,transparent 25%),linear-gradient(-45deg,#efefef 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#efefef 75%),linear-gradient(-45deg,transparent 75%,#efefef 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;background-color:#fafafa}
+.cm-img.noimg{background:#f0ede8}
+.cm-img img{width:100%;height:100%;object-fit:contain}
+.cm-card:hover .cm-img{border-color:#c8a97e;transform:translateY(-2px)}
+.cm-ring{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;background:#fff;border:1.5px solid #ddd;display:flex;align-items:center;justify-content:center;transition:all 0.15s;z-index:2;font-size:13px;color:#fff}
+.cm-card input:checked ~ .cm-ring{background:#c8a97e;border-color:#c8a97e}
+.cm-card input:checked ~ .cm-img{border-color:#c8a97e}
+.cm-card input:checked ~ .cm-name{color:#c8a97e;font-weight:500}
+.cm-name{font-size:12px;text-align:center;margin-top:8px;color:#666;line-height:1.4;letter-spacing:0.02em;transition:color 0.15s}
+.cm-bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e8e4df;padding:1rem 2rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.cm-sel-count{font-size:14px;color:#888}.cm-sel-count strong{color:#1a1a1a}
+.cm-submit{background:#c8a97e;color:#fff;border:none;border-radius:6px;padding:11px 28px;font-size:14px;font-family:var(--serif);cursor:pointer;letter-spacing:0.04em;transition:background 0.15s}
+.cm-submit:hover{background:#b8996e}.cm-submit:disabled{background:#ddd;color:#aaa;cursor:default}
+.cm-toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(16px);background:#333;color:#fff;padding:10px 20px;border-radius:6px;font-size:13px;opacity:0;transition:all 0.25s;pointer-events:none;white-space:nowrap}
+.cm-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.cm-done{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;text-align:center;gap:1rem;padding:2rem}
+.cm-done.show{display:flex}
+.cm-done-icon{font-size:3rem}.cm-done-title{font-size:20px;font-weight:300;color:#1a1a1a;letter-spacing:0.04em}
+.cm-done-sub{font-size:13px;color:#aaa;line-height:1.8;max-width:320px}
+/* Scrollbar */
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px}
+/* Empty */
+.empty{text-align:center;padding:3rem;color:var(--text3);font-size:13px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-title">摄影师工作室</div>
+      <div class="logo-sub">STUDIO MANAGER</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" onclick="showPage('overview',this)">
+        <span class="nav-icon">◎</span> 总览
+      </div>
+      <div class="nav-item" onclick="showPage('props',this)">
+        <span class="nav-icon">◈</span> 道具
+      </div>
+      <div class="nav-item" onclick="showPage('clothes',this)">
+        <span class="nav-icon">◇</span> 衣服
+      </div>
+      <div class="nav-item" onclick="showPage('finance',this)">
+        <span class="nav-icon">◉</span> 收支账本
+      </div>
+      <div class="nav-item" onclick="showPage('settings',this)">
+        <span class="nav-icon">◫</span> 分类设置
+      </div>
+      <div class="nav-item" style="margin-top:auto;border-top:1px solid var(--border);padding-top:10px" onclick="enterClientMode('both')">
+        <span class="nav-icon">◐</span> 顾客预览模式
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <p>数据存于本地浏览器<br>清除缓存会丢失数据</p>
+      <div style="margin-top:10px;display:flex;flex-direction:column;gap:4px">
+        <button onclick="copyClientLink('props')" style="font-size:10px;font-family:var(--mono);background:none;border:1px solid var(--border2);border-radius:3px;padding:4px 8px;color:var(--text3);cursor:pointer;text-align:left;letter-spacing:0.04em;transition:color 0.15s" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text3)'">复制道具预览链接</button>
+        <button onclick="copyClientLink('clothes')" style="font-size:10px;font-family:var(--mono);background:none;border:1px solid var(--border2);border-radius:3px;padding:4px 8px;color:var(--text3);cursor:pointer;text-align:left;letter-spacing:0.04em;transition:color 0.15s" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text3)'">复制衣服预览链接</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- 总览 -->
+    <div id="page-overview" class="page active">
+      <div class="page-header">
+        <div>
+          <div class="page-title">总览</div>
+          <div class="page-sub">OVERVIEW</div>
+        </div>
+      </div>
+      <div class="stat-row" id="stats-overview"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem">
+        <div>
+          <div style="font-size:12px;color:var(--text3);font-family:var(--mono);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:1rem">缺货提醒</div>
+          <div id="missing-list"></div>
+        </div>
+        <div>
+          <div style="font-size:12px;color:var(--text3);font-family:var(--mono);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:1rem">最近交易</div>
+          <div id="recent-tx"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:2.5rem;padding-top:2rem;border-top:1px solid var(--border)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+          <div style="font-size:12px;color:var(--text3);font-family:var(--mono);letter-spacing:0.1em;text-transform:uppercase">顾客选择结果</div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-sm" onclick="importSelections()">⬤ 粘贴顾客选单</button>
+            <button class="btn btn-sm" onclick="clearSelections()">清空</button>
+          </div>
+        </div>
+        <div id="selections-panel">
+          <div style="font-size:12px;color:var(--text3);padding:1rem 0">暂无顾客选单 — 点击「粘贴顾客选单」导入</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 道具 -->
+    <div id="page-props" class="page">
+      <div class="page-header">
+        <div>
+          <div class="page-title">道具</div>
+          <div class="page-sub">PROPS & EQUIPMENT</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" onclick="generatePreview('prop')">⬡ 生成顾客预览</button>
+          <button class="btn btn-primary" onclick="openModal('prop')">＋ 添加道具</button>
+        </div>
+      </div>
+      <div class="filter-row">
+        <button class="ftab active" onclick="filterGrid('prop','all',this)">全部</button>
+        <button class="ftab" onclick="filterGrid('prop','ok',this)">有货</button>
+        <button class="ftab" onclick="filterGrid('prop','missing',this)">缺货</button>
+      </div>
+      <div class="item-grid" id="props-grid"></div>
+    </div>
+
+    <!-- 衣服 -->
+    <div id="page-clothes" class="page">
+      <div class="page-header">
+        <div>
+          <div class="page-title">衣服</div>
+          <div class="page-sub">WARDROBE</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" onclick="generatePreview('cloth')">⬡ 生成顾客预览</button>
+          <button class="btn btn-primary" onclick="openModal('cloth')">＋ 添加衣服</button>
+        </div>
+      </div>
+      <div class="filter-row">
+        <button class="ftab active" onclick="filterGrid('cloth','all',this)">全部</button>
+        <button class="ftab" onclick="filterGrid('cloth','ok',this)">有货</button>
+        <button class="ftab" onclick="filterGrid('cloth','missing',this)">缺货</button>
+      </div>
+      <div class="item-grid" id="clothes-grid"></div>
+    </div>
+
+    <!-- 收支 -->
+    <div id="page-finance" class="page">
+      <div class="page-header">
+        <div>
+          <div class="page-title">收支账本</div>
+          <div class="page-sub">FINANCIAL RECORDS</div>
+        </div>
+        <button class="btn btn-primary" onclick="openModal('tx')">＋ 添加记录</button>
+      </div>
+      <div class="stat-row" id="stats-finance"></div>
+      <div class="filter-row">
+        <button class="ftab active" onclick="filterTx('all',this)">全部</button>
+        <button class="ftab" onclick="filterTx('income',this)">收入</button>
+        <button class="ftab" onclick="filterTx('expense',this)">支出</button>
+      </div>
+      <table class="tx-table">
+        <thead>
+          <tr><th></th><th>描述</th><th>标签</th><th>日期</th><th>金额</th><th></th></tr>
+        </thead>
+        <tbody id="tx-body"></tbody>
+      </table>
+    </div>
+    <!-- 设置 -->
+    <div id="page-settings" class="page">
+      <div class="page-header">
+        <div>
+          <div class="page-title">分类设置</div>
+          <div class="page-sub">CATEGORY SETTINGS</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:2rem">
+        <div>
+          <div style="font-size:11px;font-family:var(--mono);letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-bottom:1rem">道具分类</div>
+          <div id="cat-prop-list"></div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <input id="new-prop-cat" placeholder="新增分类名称" style="flex:1;background:var(--bg3);border:1px solid var(--border2);border-radius:4px;padding:7px 10px;font-size:12px;color:var(--text);font-family:var(--serif);outline:none" onkeydown="if(event.key==='Enter')addCat('prop')">
+            <button class="btn btn-primary btn-sm" onclick="addCat('prop')">＋</button>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:11px;font-family:var(--mono);letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-bottom:1rem">衣服分类</div>
+          <div id="cat-cloth-list"></div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <input id="new-cloth-cat" placeholder="新增分类名称" style="flex:1;background:var(--bg3);border:1px solid var(--border2);border-radius:4px;padding:7px 10px;font-size:12px;color:var(--text);font-family:var(--serif);outline:none" onkeydown="if(event.key==='Enter')addCat('cloth')">
+            <button class="btn btn-primary btn-sm" onclick="addCat('cloth')">＋</button>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:11px;font-family:var(--mono);letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-bottom:1rem">收支标签</div>
+          <div id="cat-tx-list"></div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <input id="new-tx-cat" placeholder="新增标签名称" style="flex:1;background:var(--bg3);border:1px solid var(--border2);border-radius:4px;padding:7px 10px;font-size:12px;color:var(--text);font-family:var(--serif);outline:none" onkeydown="if(event.key==='Enter')addCat('tx')">
+            <button class="btn btn-primary btn-sm" onclick="addCat('tx')">＋</button>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:3rem;padding-top:2rem;border-top:1px solid var(--border)">
+        <div style="font-size:11px;font-family:var(--mono);letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-bottom:1rem">提示</div>
+        <p style="font-size:12px;color:var(--text3);line-height:1.8">已被使用的分类删除后，相关道具/衣服的分类标记不会消失，但下次新增时该选项不会出现。</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Client Mode Overlay -->
+<div id="client-mode">
+  <div class="cm-header">
+    <div class="cm-title" id="cm-title">请选择您喜欢的</div>
+    <div class="cm-tabs">
+      <button class="cm-tab active" id="cm-tab-props" onclick="cmSwitchTab('props')">道具</button>
+      <button class="cm-tab" id="cm-tab-clothes" onclick="cmSwitchTab('clothes')">衣服</button>
+    </div>
+    <div class="cm-count" id="cm-count">已选 0 件</div>
+  </div>
+  <div class="cm-body">
+    <div class="cm-hint">点击图片选中，再次点击取消</div>
+    <div id="cm-content"></div>
+    <div class="cm-done" id="cm-done">
+      <div class="cm-done-icon">✓</div>
+      <div class="cm-done-title">选单已提交</div>
+      <div class="cm-done-sub">摄影师将看到你的选择，请等待确认</div>
+    </div>
+  </div>
+  <div class="cm-bottom" id="cm-bottom">
+    <div class="cm-sel-count">已选 <strong id="cm-sel-n">0</strong> 件</div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <button class="cm-tab" style="border:1px solid #ddd;border-radius:4px;padding:8px 16px" onclick="exitClientMode()">← 退出预览</button>
+      <button class="cm-submit" id="cm-submit" onclick="cmSubmit()" disabled>确认选好了</button>
+    </div>
+  </div>
+  <div class="cm-toast" id="cm-toast"></div>
+
+  <!-- Card overlay -->
+  <div id="cm-card-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:600;align-items:center;justify-content:center;flex-direction:column;gap:16px;padding:2rem;backdrop-filter:blur(6px)">
+    <div id="cm-card-wrap" style="max-width:400px;width:100%"></div>
+    <img id="cm-card-img" style="display:none;max-width:380px;width:100%;border-radius:16px;box-shadow:0 12px 48px rgba(0,0,0,0.3)" alt="选单卡片">
+    <div id="cm-card-hint" style="display:none;text-align:center">
+      <p style="color:rgba(255,255,255,0.7);font-size:13px;font-family:'Noto Serif SC',serif;letter-spacing:0.04em;margin-bottom:12px">长按图片保存，然后发给摄影师 ✦</p>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <a id="cm-card-save" download="我的选单.png" style="display:none;background:#c8a97e;color:#fff;border:none;border-radius:6px;padding:10px 22px;font-size:13px;font-family:'Noto Serif SC',serif;cursor:pointer;letter-spacing:0.04em;text-decoration:none">↓ 下载图片</a>
+        <button onclick="document.getElementById('cm-card-overlay').style.display='none'" style="background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.25);border-radius:6px;padding:10px 22px;font-size:13px;font-family:'Noto Serif SC',serif;cursor:pointer;letter-spacing:0.04em">关闭</button>
+      </div>
+    </div>
+    <div style="color:rgba(255,255,255,0.4);font-size:12px;font-family:monospace;letter-spacing:0.06em" id="cm-card-loading">正在生成卡片…</div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3 id="modal-title">添加</h3>
+    <div id="modal-body"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="submitModal()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────
+let state = { props: [], clothes: [], transactions: [], categories: { prop: [], cloth: [], tx: [] } };
+let modalType = '';
+let pendingImageData = null;
+let filters = { prop: 'all', cloth: 'all', tx: 'all' };
+
+const DEFAULT_CATS = {
+  prop: ['相机', '镜头', '灯光', '三脚架', '背景', '道具', '其他'],
+  cloth: ['上衣', '下装', '连衣裙', '外套', '正装', '配件', '其他'],
+  tx: ['拍摄', '婚礼', '写真', '商业', '器材', '服装', '其他'],
+};
+
+function getCats(type) {
+  const saved = state.categories?.[type];
+  return (saved && saved.length) ? saved : [...DEFAULT_CATS[type]];
+}
+
+// ── Persist ────────────────────────────────────────────────────────────
+function save() {
+  try { localStorage.setItem('studio_v2', JSON.stringify(state)); } catch(e) {}
+}
+function load() {
+  try {
+    const d = localStorage.getItem('studio_v2');
+    if (d) {
+      state = JSON.parse(d);
+      if (!state.categories) state.categories = { prop: [...DEFAULT_CATS.prop], cloth: [...DEFAULT_CATS.cloth], tx: [...DEFAULT_CATS.tx] };
+      return;
+    }
+  } catch(e) {}
+  loadDemo();
+}
+
+function loadDemo() {
+  state.categories = {
+    prop: [...DEFAULT_CATS.prop],
+    cloth: [...DEFAULT_CATS.cloth],
+    tx: [...DEFAULT_CATS.tx],
+  };
+  state.props = [
+    { id: 1, name: 'Sony A7IV 机身', category: '相机', status: 'ok', cost: 15000, note: '主力机身', img: null },
+    { id: 2, name: '85mm f/1.4 镜头', category: '镜头', status: 'ok', cost: 8000, note: '人像首选', img: null },
+    { id: 3, name: '反光板', category: '灯光', status: 'missing', cost: 200, note: '找不到了', img: null },
+  ];
+  state.clothes = [
+    { id: 1, name: '白色棉麻连衣裙', category: '女装', status: 'ok', cost: 350, note: '夏季拍摄', img: null },
+    { id: 2, name: '黑色西装套装', category: '正装', status: 'ok', cost: 800, note: '商业拍摄', img: null },
+    { id: 3, name: '粉色针织毛衣', category: '上衣', status: 'missing', cost: 280, note: '需要补货', img: null },
+  ];
+  state.transactions = [
+    { id: 1, type: 'income', desc: '婚礼跟拍 - 张先生', amount: 6800, date: '2026-05-28', tag: '婚礼' },
+    { id: 2, type: 'expense', desc: '购买 85mm 镜头', amount: 8000, date: '2026-05-20', tag: '器材' },
+    { id: 3, type: 'income', desc: '商业产品拍摄', amount: 3500, date: '2026-05-15', tag: '商业' },
+    { id: 4, type: 'expense', desc: '购买白色连衣裙', amount: 350, date: '2026-05-10', tag: '服装' },
+    { id: 5, type: 'income', desc: '个人写真套系', amount: 1800, date: '2026-05-05', tag: '写真' },
+  ];
+  save();
+}
+
+// ── Navigation ─────────────────────────────────────────────────────────
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+  renderAll();
+}
+
+// ── Render ─────────────────────────────────────────────────────────────
+function renderAll() {
+  renderOverview();
+  renderGrid('props', state.props);
+  renderGrid('clothes', state.clothes);
+  renderTxTable();
+  renderFinStats();
+  renderSettings();
+  renderSelectionsPanel();
+}
+
+function renderOverview() {
+  const income = state.transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+  const expense = state.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+  const net = income - expense;
+  const mp = state.props.filter(p => p.status === 'missing').length;
+  const mc = state.clothes.filter(c => c.status === 'missing').length;
+  document.getElementById('stats-overview').innerHTML = `
+    <div class="stat"><div class="stat-label">净收益</div><div class="stat-val ${net >= 0 ? 'green' : 'red'}">¥${net.toLocaleString()}</div></div>
+    <div class="stat"><div class="stat-label">总收入</div><div class="stat-val green">¥${income.toLocaleString()}</div></div>
+    <div class="stat"><div class="stat-label">总支出</div><div class="stat-val red">¥${expense.toLocaleString()}</div></div>
+    <div class="stat"><div class="stat-label">道具缺货</div><div class="stat-val ${mp > 0 ? 'amber' : ''}">${mp} 件</div></div>
+    <div class="stat"><div class="stat-label">衣服缺货</div><div class="stat-val ${mc > 0 ? 'amber' : ''}">${mc} 件</div></div>
+  `;
+  // Missing list
+  const missing = [
+    ...state.props.filter(p => p.status === 'missing').map(p => ({ name: p.name, type: '道具' })),
+    ...state.clothes.filter(c => c.status === 'missing').map(c => ({ name: c.name, type: '衣服' })),
+  ];
+  const ml = document.getElementById('missing-list');
+  ml.innerHTML = missing.length ? missing.map(m => `
+    <div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:13px">${m.name}</span>
+      <span style="font-size:10px;font-family:var(--mono);color:var(--danger);background:rgba(200,126,126,0.1);padding:2px 8px;border-radius:20px">${m.type}</span>
+    </div>`).join('') : '<div style="font-size:12px;color:var(--text3);padding:1rem 0">✓ 无缺货</div>';
+  // Recent tx
+  const recent = [...state.transactions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+  document.getElementById('recent-tx').innerHTML = recent.map(t => `
+    <div class="recent-item">
+      <span class="tx-dot ${t.type}"></span>
+      <div style="flex:1">
+        <div class="recent-desc">${t.desc}</div>
+        <div class="recent-meta">${t.date}</div>
+      </div>
+      <div class="${t.type === 'income' ? 'amount-income' : 'amount-expense'}" style="font-size:13px">${t.type === 'income' ? '+' : '-'}¥${t.amount.toLocaleString()}</div>
+    </div>`).join('');
+}
+
+function renderGrid(gridId, items) {
+  const type = gridId === 'props' ? 'prop' : 'cloth';
+  const f = filters[type];
+  const filtered = f === 'all' ? items : items.filter(i => i.status === f);
+  const el = document.getElementById(gridId + '-grid');
+  if (!el) return;
+  el.innerHTML = filtered.length ? filtered.map(item => `
+    <div class="item-card ${item.status === 'missing' ? 'missing' : ''}">
+      <div class="item-img ${item.img ? 'checkerboard' : ''}">
+        ${item.img ? `<img src="${item.img}" alt="${item.name}">` : `<span class="no-img">${type === 'prop' ? '📷' : '👗'}</span>`}
+      </div>
+      <div class="item-info">
+        <div class="item-name" title="${item.name}">${item.name}</div>
+        <div class="item-cat">${item.category}</div>
+        ${item.cost ? `<div class="item-price">¥${item.cost.toLocaleString()}</div>` : ''}
+        <div class="item-footer">
+          <span class="badge badge-${item.status === 'ok' ? 'ok' : 'missing'}">${item.status === 'ok' ? '有货' : '缺货'}</span>
+          <div class="icon-btns">
+            <button class="icon-btn" onclick="toggleStatus('${type}',${item.id})" title="${item.status === 'ok' ? '标记缺货' : '标记有货'}">⟳</button>
+            <button class="icon-btn" onclick="deleteItem('${type}',${item.id})" title="删除">✕</button>
+          </div>
+        </div>
+        ${item.note ? `<div style="font-size:11px;color:var(--text3);margin-top:6px;font-style:italic">${item.note}</div>` : ''}
+      </div>
+    </div>`).join('') : '<div class="empty">暂无记录</div>';
+}
+
+function renderTxTable() {
+  const f = filters.tx;
+  const items = [...state.transactions]
+    .filter(t => f === 'all' || t.type === f)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const tbody = document.getElementById('tx-body');
+  if (!tbody) return;
+  tbody.innerHTML = items.length ? items.map(t => `
+    <tr>
+      <td><span class="tx-dot ${t.type}"></span></td>
+      <td>${t.desc}</td>
+      <td><span style="font-size:10px;font-family:var(--mono);color:var(--text3);background:var(--bg3);padding:2px 8px;border-radius:20px">${t.tag || ''}</span></td>
+      <td style="font-family:var(--mono);font-size:12px;color:var(--text3)">${t.date}</td>
+      <td class="${t.type === 'income' ? 'amount-income' : 'amount-expense'}">${t.type === 'income' ? '+' : '-'}¥${t.amount.toLocaleString()}</td>
+      <td><button class="icon-btn" onclick="deleteItem('tx',${t.id})">✕</button></td>
+    </tr>`).join('') : '<tr><td colspan="6" class="empty">暂无记录</td></tr>';
+}
+
+function renderFinStats() {
+  const el = document.getElementById('stats-finance');
+  if (!el) return;
+  const income = state.transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+  const expense = state.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+  const gear = state.transactions.filter(t => t.type === 'expense' && t.tag === '器材').reduce((s, t) => s + t.amount, 0);
+  const cloth = state.transactions.filter(t => t.type === 'expense' && t.tag === '服装').reduce((s, t) => s + t.amount, 0);
+  el.innerHTML = `
+    <div class="stat"><div class="stat-label">总收入</div><div class="stat-val green">¥${income.toLocaleString()}</div></div>
+    <div class="stat"><div class="stat-label">总支出</div><div class="stat-val red">¥${expense.toLocaleString()}</div></div>
+    <div class="stat"><div class="stat-label">净收益</div><div class="stat-val ${income - expense >= 0 ? 'green' : 'red'}">¥${(income - expense).toLocaleString()}</div></div>
+    <div class="stat"><div class="stat-label">器材投入</div><div class="stat-val amber">¥${gear.toLocaleString()}</div></div>
+    <div class="stat"><div class="stat-label">服装投入</div><div class="stat-val amber">¥${cloth.toLocaleString()}</div></div>
+  `;
+}
+
+// ── Filter ─────────────────────────────────────────────────────────────
+function filterGrid(type, val, btn) {
+  filters[type] = val;
+  btn.closest('.filter-row').querySelectorAll('.ftab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (type === 'prop') renderGrid('props', state.props);
+  else renderGrid('clothes', state.clothes);
+}
+function filterTx(val, btn) {
+  filters.tx = val;
+  btn.closest('.filter-row').querySelectorAll('.ftab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTxTable();
+}
+
+// ── Toggle / Delete ────────────────────────────────────────────────────
+function toggleStatus(type, id) {
+  const list = type === 'prop' ? state.props : state.clothes;
+  const item = list.find(i => i.id === id);
+  if (item) item.status = item.status === 'ok' ? 'missing' : 'ok';
+  save(); renderAll();
+}
+function deleteItem(type, id) {
+  if (!confirm('确认删除？')) return;
+  if (type === 'prop') state.props = state.props.filter(i => i.id !== id);
+  else if (type === 'cloth') state.clothes = state.clothes.filter(i => i.id !== id);
+  else state.transactions = state.transactions.filter(i => i.id !== id);
+  save(); renderAll();
+}
+
+// ── Modal ──────────────────────────────────────────────────────────────
+function openModal(type) {
+  modalType = type;
+  pendingImageData = null;
+  const titles = { prop: '添加道具', cloth: '添加衣服', tx: '添加收支' };
+  document.getElementById('modal-title').textContent = titles[type];
+  const today = new Date().toISOString().split('T')[0];
+
+  if (type === 'prop' || type === 'cloth') {
+    const cats = getCats(type);
+    document.getElementById('modal-body').innerHTML = `
+      <div class="form-group">
+        <label>上传图片（自动抠图）</label>
+        <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()" 
+             ondragover="event.preventDefault();this.classList.add('drag')" 
+             ondragleave="this.classList.remove('drag')" 
+             ondrop="handleDrop(event)">
+          <div class="icon">⬆</div>
+          <p>点击或拖拽图片上传</p>
+          <p style="font-size:10px;font-family:var(--mono);color:var(--text3);margin-top:4px">支持 JPG / PNG / WEBP</p>
+        </div>
+        <input type="file" id="file-input" accept="image/*" style="display:none" onchange="handleFileSelect(event)">
+        <div id="preview-area" style="display:none;margin-top:10px">
+          <img id="preview-img" style="width:100%;max-height:180px;object-fit:contain;border-radius:4px;background:repeating-conic-gradient(#1a1a1a 0% 25%, #222 0% 50%) 0 0 / 16px 16px">
+          <div class="processing-bar"><div class="fill" id="prog-bar"></div></div>
+          <div class="status-text" id="status-txt"></div>
+        </div>
+      </div>
+      <div class="form-group"><label>名称</label><input id="f-name" placeholder="输入名称"></div>
+      <div class="form-group"><label>分类</label><select id="f-cat">${cats.map(c => `<option>${c}</option>`).join('')}</select></div>
+      <div class="form-group"><label>价格（¥）</label><input id="f-cost" type="number" placeholder="0"></div>
+      <div class="form-group"><label>备注</label><input id="f-note" placeholder="可选"></div>
+    `;
+  } else {
+    document.getElementById('modal-body').innerHTML = `
+      <div class="form-group"><label>类型</label>
+        <select id="f-type"><option value="income">收入</option><option value="expense">支出</option></select>
+      </div>
+      <div class="form-group"><label>描述</label><input id="f-name" placeholder="描述这笔收支"></div>
+      <div class="form-group"><label>金额（¥）</label><input id="f-amount" type="number" placeholder="0"></div>
+      <div class="form-group"><label>日期</label><input id="f-date" type="date" value="${today}"></div>
+      <div class="form-group"><label>标签</label>
+        <select id="f-tag">${getCats('tx').map(t => `<option>${t}</option>`).join('')}</select>
+      </div>
+    `;
+  }
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('overlay').classList.remove('open');
+  pendingImageData = null;
+}
+
+function submitModal() {
+  const name = document.getElementById('f-name')?.value.trim();
+  if (!name) { alert('请填写名称'); return; }
+  const newId = Date.now();
+  if (modalType === 'prop' || modalType === 'cloth') {
+    const item = {
+      id: newId,
+      name,
+      category: document.getElementById('f-cat').value,
+      status: 'ok',
+      cost: Number(document.getElementById('f-cost').value) || 0,
+      note: document.getElementById('f-note').value,
+      img: pendingImageData || null,
+    };
+    if (modalType === 'prop') state.props.push(item);
+    else state.clothes.push(item);
+  } else {
+    const amount = Number(document.getElementById('f-amount').value);
+    if (!amount) { alert('请填写金额'); return; }
+    state.transactions.push({
+      id: newId, type: document.getElementById('f-type').value,
+      desc: name, amount, date: document.getElementById('f-date').value,
+      tag: document.getElementById('f-tag').value,
+    });
+  }
+  closeModal(); save(); renderAll();
+}
+
+// ── Image / BG Remove ──────────────────────────────────────────────────
+function handleDrop(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) processImage(file);
+}
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) processImage(file);
+}
+
+function setProgress(pct, text) {
+  document.getElementById('prog-bar').style.width = pct + '%';
+  document.getElementById('status-txt').textContent = text;
+}
+
+async function processImage(file) {
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    const originalB64 = e.target.result;
+    document.getElementById('preview-area').style.display = 'block';
+    document.getElementById('preview-img').src = originalB64;
+    document.getElementById('upload-zone').style.display = 'none';
+    setProgress(10, '正在读取图片...');
+
+    try {
+      const base64Data = originalB64.split(',')[1];
+      const mimeType = file.type || 'image/jpeg';
+      setProgress(25, '正在分析轮廓...');
+
+      const response = await fetch('/api/ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageBase64: base64Data, mimeType }),
+      });
+
+      setProgress(60, '正在解析轮廓...');
+      const data = await response.json();
+      if (data.error) throw new Error(data.error);
+
+      let info = {};
+      try {
+        info = JSON.parse(data.text.replace(/```json|```/g, '').trim());
+      } catch(e) { info = {}; }
+
+      if (!info.polygons || !info.polygons.length) throw new Error('no polygon');
+
+      setProgress(80, '正在裁切前景...');
+      const result = await cutByPolygon(originalB64, info.polygons);
+      setProgress(100, `✓ 抠图完成${info.subject ? ' — ' + info.subject : ''}`);
+      pendingImageData = result;
+      document.getElementById('preview-img').src = result;
+
+    } catch(err) {
+      setProgress(100, '⚠ 抠图失败，已保存原图');
+      pendingImageData = originalB64;
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function cutByPolygon(dataUrl, polygons) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const w = img.width, h = img.height;
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      // Draw clipping mask from all polygons
+      ctx.beginPath();
+      polygons.forEach(poly => {
+        if (!poly.length) return;
+        ctx.moveTo(poly[0][0] * w, poly[0][1] * h);
+        for (let i = 1; i < poly.length; i++) {
+          ctx.lineTo(poly[i][0] * w, poly[i][1] * h);
+        }
+        ctx.closePath();
+      });
+      ctx.clip();
+
+      // Draw the image, only the clipped area is visible
+      ctx.drawImage(img, 0, 0);
+
+      // Soften edges: feather 2px by blurring alpha channel
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+      // Simple edge feather pass
+      for (let i = 3; i < d.length; i += 4) {
+        if (d[i] > 0 && d[i] < 255) d[i] = Math.round(d[i] * 0.6);
+      }
+      ctx.putImageData(imgData, 0, 0);
+
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.src = dataUrl;
+  });
+}
+
+// ── Customer Preview ───────────────────────────────────────────────────
+function generatePreview(type) {
+  const items = (type === 'prop' ? state.props : state.clothes).filter(i => i.status === 'ok');
+  if (!items.length) { alert('没有有货的' + (type === 'prop' ? '道具' : '衣服') + '可以分享'); return; }
+  const label = type === 'prop' ? '道具' : '衣服';
+
+  // Group by category
+  const groups = {};
+  items.forEach(item => {
+    const c = item.category || '其他';
+    if (!groups[c]) groups[c] = [];
+    groups[c].push(item);
+  });
+
+  const groupsHTML = Object.entries(groups).map(([cat, catItems]) => `
+    <div class="group">
+      <div class="group-label">${cat}</div>
+      <div class="grid">
+        ${catItems.map(item => `
+          <label class="card" for="item-${item.id}">
+            <input type="checkbox" id="item-${item.id}" data-id="${item.id}" data-name="${item.name.replace(/"/g,'&quot;')}" data-cat="${item.category}">
+            <div class="check-ring"><span class="check-icon">✓</span></div>
+            <div class="img-wrap ${item.img ? 'checker' : 'placeholder'}">
+              ${item.img ? `<img src="${item.img}" alt="${item.name}">` : `<span class="placeholder-icon">${type === 'prop' ? '📷' : '👗'}</span>`}
+            </div>
+            <div class="item-name">${item.name}</div>
+          </label>`).join('')}
+      </div>
+    </div>`).join('');
+
+  const html = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>请选择您喜欢的${label}</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#f7f5f2;color:#1a1a1a;font-family:'Noto Serif SC',serif;min-height:100vh;padding-bottom:120px}
+.header{background:#fff;border-bottom:1px solid #e8e4df;padding:1.5rem 2rem;position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center}
+.header-title{font-size:18px;font-weight:300;letter-spacing:0.06em}
+.header-count{font-size:13px;color:#888;letter-spacing:0.04em}
+.body{max-width:900px;margin:0 auto;padding:2rem 1.5rem}
+.hint{font-size:13px;color:#999;text-align:center;padding:1.5rem 0 2rem;letter-spacing:0.04em}
+.group{margin-bottom:2.5rem}
+.group-label{font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#aaa;margin-bottom:1rem;padding-bottom:8px;border-bottom:1px solid #e8e4df}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1rem}
+.card{display:block;cursor:pointer;position:relative;user-select:none}
+.card input{display:none}
+.img-wrap{width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:2px solid transparent;transition:border-color 0.2s,transform 0.15s;background:#fff}
+.checker{background-image:linear-gradient(45deg,#f0f0f0 25%,transparent 25%),linear-gradient(-45deg,#f0f0f0 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#f0f0f0 75%),linear-gradient(-45deg,transparent 75%,#f0f0f0 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;background-color:#fafafa}
+.placeholder{background:#f0ede8}
+.placeholder-icon{font-size:2.5rem;opacity:0.3}
+.img-wrap img{width:100%;height:100%;object-fit:contain}
+.card:hover .img-wrap{border-color:#c8a97e;transform:translateY(-2px)}
+.check-ring{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;background:#fff;border:1.5px solid #ddd;display:flex;align-items:center;justify-content:center;transition:all 0.15s;z-index:2}
+.check-icon{font-size:13px;color:#fff;opacity:0;transition:opacity 0.15s}
+.card input:checked ~ .check-ring{background:#c8a97e;border-color:#c8a97e}
+.card input:checked ~ .check-ring .check-icon{opacity:1}
+.card input:checked ~ .img-wrap{border-color:#c8a97e}
+.item-name{font-size:12px;text-align:center;margin-top:8px;color:#555;line-height:1.4;letter-spacing:0.02em}
+.card input:checked ~ .item-name{color:#c8a97e;font-weight:500}
+/* Bottom bar */
+.bottom-bar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e8e4df;padding:1rem 2rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.selected-count{font-size:14px;color:#888;min-width:80px}
+.selected-count span{color:#1a1a1a;font-weight:500}
+.copy-btn{background:#c8a97e;color:#fff;border:none;border-radius:6px;padding:10px 24px;font-size:14px;font-family:'Noto Serif SC',serif;cursor:pointer;letter-spacing:0.04em;transition:background 0.15s}
+.copy-btn:hover{background:#b8996e}
+.copy-btn:disabled{background:#ddd;cursor:default}
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:#1a1a1a;color:#fff;padding:10px 20px;border-radius:6px;font-size:13px;opacity:0;transition:all 0.3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-title">请选择您喜欢的${label}</div>
+  <div class="header-count" id="hcount">已选 0 件</div>
+</div>
+<div class="body">
+  <div class="hint">点击图片即可选中，再次点击取消选择</div>
+  ${groupsHTML}
+</div>
+<div class="bottom-bar">
+  <div class="selected-count">已选 <span id="count">0</span> 件</div>
+  <button class="copy-btn" id="copy-btn" onclick="copyResult()" disabled>复制选单发给摄影师</button>
+</div>
+<div class="toast" id="toast">✓ 已复制，可直接发送给摄影师</div>
+<script>
+const checkboxes = document.querySelectorAll('input[type=checkbox]');
+function updateCount() {
+  const selected = [...checkboxes].filter(c => c.checked);
+  const n = selected.length;
+  document.getElementById('count').textContent = n;
+  document.getElementById('hcount').textContent = '已选 ' + n + ' 件';
+  document.getElementById('copy-btn').disabled = n === 0;
+}
+checkboxes.forEach(c => c.addEventListener('change', updateCount));
+
+function copyResult() {
+  const selected = [...checkboxes].filter(c => c.checked);
+  const groups = {};
+  selected.forEach(c => {
+    const cat = c.dataset.cat || '其他';
+    if (!groups[cat]) groups[cat] = [];
+    groups[cat].push(c.dataset.name);
+  });
+  let text = '【${label}选单】\\n';
+  Object.entries(groups).forEach(([cat, names]) => {
+    text += '\\n▸ ' + cat + '\\n';
+    names.forEach(n => { text += '  · ' + n + '\\n'; });
+  });
+  text += '\\n共 ' + selected.length + ' 件';
+  navigator.clipboard.writeText(text).then(() => {
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2500);
+  });
+}
+<\/script>
+</body>
+</html>`;
+
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `顾客预览_${label}_${new Date().toLocaleDateString('zh-CN').replace(/\//g,'-')}.html`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── Selections Import ──────────────────────────────────────────────────
+function importSelections() {
+  const text = prompt('请粘贴顾客发来的选单文字：');
+  if (!text) return;
+  try {
+    // Parse the text format produced by the customer preview
+    const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+    let currentCat = '';
+    const selections = [];
+    lines.forEach(line => {
+      if (line.startsWith('▸')) { currentCat = line.replace('▸','').trim(); }
+      else if (line.startsWith('·')) { selections.push({ cat: currentCat, name: line.replace('·','').trim() }); }
+      else if (line.startsWith('·')) { selections.push({ cat: currentCat, name: line.replace('·','').trim() }); }
+    });
+    if (!selections.length) { alert('未能识别选单内容，请确认格式正确'); return; }
+    // Save to state
+    if (!state.selections) state.selections = [];
+    state.selections.push({ date: new Date().toLocaleDateString('zh-CN'), items: selections, raw: text });
+    save();
+    renderSelectionsPanel();
+    // Switch to overview
+    showPage('overview', document.querySelector('.nav-item'));
+    document.querySelectorAll('.nav-item').forEach((n,i) => { if(i===0) n.classList.add('active'); else n.classList.remove('active'); });
+    alert('✓ 选单已导入，可在总览页查看');
+  } catch(e) { alert('导入失败，请检查格式'); }
+}
+
+function clearSelections() {
+  if (!confirm('确认清空所有顾客选单？')) return;
+  state.selections = [];
+  save();
+  renderSelectionsPanel();
+}
+
+function renderSelectionsPanel() {
+  const el = document.getElementById('selections-panel');
+  if (!el) return;
+  const sels = state.selections || [];
+  if (!sels.length) {
+    el.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:1rem 0">暂无顾客选单 — 点击「粘贴顾客选单」导入</div>';
+    return;
+  }
+  el.innerHTML = sels.map((s, si) => `
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:1.25rem 1.5rem;margin-bottom:1rem">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+        <div style="font-size:12px;font-family:var(--mono);color:var(--text3)">${s.date}</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:11px;font-family:var(--mono);color:var(--accent)">共 ${s.items.length} 件</span>
+          <button class="icon-btn" onclick="deleteSel(${si})" style="color:var(--danger)">✕</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        ${s.items.map(item => `
+          <div style="display:flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:4px 12px">
+            <span style="font-size:11px;color:var(--text3);font-family:var(--mono)">${item.cat}</span>
+            <span style="font-size:12px;color:var(--text)">${item.name}</span>
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+function deleteSel(index) {
+  state.selections.splice(index, 1);
+  save();
+  renderSelectionsPanel();
+}
+
+// ── Category Management ────────────────────────────────────────────────
+function renderSettings() {
+  ['prop', 'cloth', 'tx'].forEach(type => {
+    const el = document.getElementById('cat-' + type + '-list');
+    if (!el) return;
+    const cats = getCats(type);
+    el.innerHTML = cats.map((c, i) => `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;margin-bottom:6px;font-size:13px">
+        <span>${c}</span>
+        <button class="icon-btn" onclick="deleteCat('${type}',${i})" title="删除" style="color:var(--danger)">✕</button>
+      </div>`).join('') || '<div style="font-size:12px;color:var(--text3);padding:6px 0">暂无分类</div>';
+  });
+}
+
+function addCat(type) {
+  const input = document.getElementById('new-' + type + '-cat');
+  const val = input.value.trim();
+  if (!val) return;
+  const cats = getCats(type);
+  if (cats.includes(val)) { input.value = ''; return; }
+  state.categories[type] = [...cats, val];
+  input.value = '';
+  save(); renderSettings();
+}
+
+function deleteCat(type, index) {
+  const cats = getCats(type);
+  cats.splice(index, 1);
+  state.categories[type] = cats;
+  save(); renderSettings();
+}
+
+// ── Client Mode ────────────────────────────────────────────────────────
+let cmTab = 'props'; // current tab in client mode
+let cmSelections = {}; // { id: {name, cat, type} }
+
+function enterClientMode(startTab) {
+  cmTab = (startTab === 'both' || startTab === 'props') ? 'props' : 'clothes';
+  cmSelections = {};
+  document.getElementById('client-mode').classList.add('active');
+  document.getElementById('cm-done').classList.remove('show');
+  document.getElementById('cm-content').style.display = '';
+  document.getElementById('cm-bottom').style.display = '';
+  cmRender();
+  history.pushState({client:true}, '');
+}
+
+function exitClientMode() {
+  document.getElementById('client-mode').classList.remove('active');
+}
+
+function cmSwitchTab(tab) {
+  cmTab = tab;
+  document.getElementById('cm-tab-props').classList.toggle('active', tab === 'props');
+  document.getElementById('cm-tab-clothes').classList.toggle('active', tab === 'clothes');
+  cmRender();
+}
+
+function cmRender() {
+  const items = cmTab === 'props'
+    ? state.props.filter(i => i.status === 'ok')
+    : state.clothes.filter(i => i.status === 'ok');
+  const label = cmTab === 'props' ? '道具' : '衣服';
+  document.getElementById('cm-title').textContent = '请选择您喜欢的' + label;
+
+  // group by category
+  const groups = {};
+  items.forEach(item => {
+    const c = item.category || '其他';
+    if (!groups[c]) groups[c] = [];
+    groups[c].push(item);
+  });
+
+  const html = Object.entries(groups).map(([cat, catItems]) => `
+    <div class="cm-group">
+      <div class="cm-group-label">${cat}</div>
+      <div class="cm-grid">
+        ${catItems.map(item => {
+          const checked = cmSelections[cmTab + '_' + item.id] ? 'checked' : '';
+          return `<label class="cm-card">
+            <input type="checkbox" ${checked} data-id="${item.id}" data-name="${item.name.replace(/"/g,'&quot;')}" data-cat="${item.category}" data-type="${cmTab}" onchange="cmToggle(this)">
+            <div class="cm-ring">${checked ? '✓' : ''}</div>
+            <div class="cm-img ${item.img ? 'checker' : 'noimg'}">
+              ${item.img ? `<img src="${item.img}" alt="${item.name}">` : `<span style="font-size:2.2rem;opacity:0.25">${cmTab === 'props' ? '📷' : '👗'}</span>`}
+            </div>
+            <div class="cm-name">${item.name}</div>
+          </label>`;
+        }).join('')}
+      </div>
+    </div>`).join('') || `<div style="text-align:center;padding:3rem;color:#bbb;font-size:13px">暂无${label}</div>`;
+
+  document.getElementById('cm-content').innerHTML = html;
+  cmUpdateCount();
+}
+
+function cmToggle(cb) {
+  const key = cb.dataset.type + '_' + cb.dataset.id;
+  if (cb.checked) {
+    cmSelections[key] = { name: cb.dataset.name, cat: cb.dataset.cat, type: cb.dataset.type };
+    cb.nextElementSibling.textContent = '✓';
+  } else {
+    delete cmSelections[key];
+    cb.nextElementSibling.textContent = '';
+  }
+  cmUpdateCount();
+}
+
+function cmUpdateCount() {
+  const n = Object.keys(cmSelections).length;
+  document.getElementById('cm-count').textContent = '已选 ' + n + ' 件';
+  document.getElementById('cm-sel-n').textContent = n;
+  document.getElementById('cm-submit').disabled = n === 0;
+}
+
+function cmSubmit() {
+  const items = Object.values(cmSelections);
+  if (!items.length) return;
+
+  // Group by type then category
+  const propItems = items.filter(i => i.type === 'props');
+  const clothItems = items.filter(i => i.type === 'clothes');
+  const date = new Date().toLocaleDateString('zh-CN', { year:'numeric', month:'long', day:'numeric' });
+  const total = items.length;
+
+  function makeSection(label, sectionItems) {
+    if (!sectionItems.length) return '';
+    const g = {};
+    sectionItems.forEach(i => { if (!g[i.cat]) g[i.cat] = []; g[i.cat].push(i); });
+    // look up img from state
+    const allItems = [...state.props, ...state.clothes];
+    return `<div style="margin-bottom:18px">
+      <div style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#b0a898;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #ede9e3">${label}</div>
+      ${Object.entries(g).map(([cat, names]) => `
+        <div style="margin-bottom:10px">
+          <div style="font-size:10px;color:#c8a97e;font-weight:500;margin-bottom:6px;letter-spacing:0.06em">${cat}</div>
+          ${names.map(n => {
+            const match = allItems.find(it => it.name === n.name);
+            const imgSrc = match && match.img ? match.img : null;
+            return `<div style="display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid #f0ece6">
+              <div style="width:40px;height:40px;border-radius:6px;overflow:hidden;flex-shrink:0;background:${imgSrc ? 'transparent' : '#f0ede8'};display:flex;align-items:center;justify-content:center;font-size:18px">
+                ${imgSrc ? `<img src="${imgSrc}" style="width:100%;height:100%;object-fit:contain">` : (label === '道具' ? '📷' : '👗')}
+              </div>
+              <div style="font-size:13px;color:#3a3530;line-height:1.3">${n.name}</div>
+            </div>`;
+          }).join('')}
+        </div>`).join('')}
+    </div>`;
+  }
+
+  let sectionsHTML = '';
+  sectionsHTML += makeSection('道具', propItems);
+  sectionsHTML += makeSection('衣服', clothItems);
+
+  const cardHTML = `
+    <div id="cm-card-inner" style="width:360px;background:#faf8f5;border-radius:16px;overflow:hidden;font-family:'Noto Serif SC',serif;box-shadow:0 8px 40px rgba(0,0,0,0.12)">
+      <div style="background:linear-gradient(135deg,#2a2520 0%,#1a1510 100%);padding:24px 28px 20px">
+        <div style="font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#c8a97e;margin-bottom:6px">SELECTION CARD</div>
+        <div style="font-size:20px;font-weight:300;color:#f0ede8;letter-spacing:0.04em">我的选择</div>
+        <div style="font-size:11px;color:rgba(240,237,232,0.4);margin-top:4px;font-family:monospace">${date}</div>
+      </div>
+      <div style="padding:22px 28px">
+        ${sectionsHTML}
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid #ede9e3">
+          <div style="font-size:11px;color:#b0a898;letter-spacing:0.06em">共 ${total} 件</div>
+          <div style="font-size:10px;color:#c8a97e;letter-spacing:0.08em;font-family:monospace">请发给摄影师 ✦</div>
+        </div>
+      </div>
+    </div>`;
+
+  // Show overlay with card
+  const overlay = document.getElementById('cm-card-overlay');
+  const cardWrap = document.getElementById('cm-card-wrap');
+  cardWrap.innerHTML = cardHTML;
+  overlay.style.display = 'flex';
+
+  // Load html2canvas then render
+  if (window.html2canvas) {
+    renderCardCanvas();
+  } else {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    s.onload = renderCardCanvas;
+    document.head.appendChild(s);
+  }
+}
+
+function renderCardCanvas() {
+  const card = document.getElementById('cm-card-inner');
+  html2canvas(card, { scale: 3, backgroundColor: null, useCORS: true, logging: false }).then(canvas => {
+    const imgEl = document.getElementById('cm-card-img');
+    imgEl.src = canvas.toDataURL('image/png');
+    imgEl.style.display = 'block';
+    document.getElementById('cm-card-inner').style.display = 'none';
+    document.getElementById('cm-card-hint').style.display = 'block';
+    document.getElementById('cm-card-save').style.display = 'inline-block';
+    document.getElementById('cm-card-save').href = canvas.toDataURL('image/png');
+    document.getElementById('cm-card-loading').style.display = 'none';
+  });
+}
+
+function cmShowToast(msg) {
+  const t = document.getElementById('cm-toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function copyClientLink(type) {
+  const url = window.location.href.split('?')[0] + '?client=' + type;
+  navigator.clipboard.writeText(url).then(() => {
+    cmShowToast('✓ 链接已复制');
+  }).catch(() => {
+    prompt('复制此链接发给顾客：', url);
+  });
+}
+
+// Handle ?client= URL param on load
+function checkClientMode() {
+  const params = new URLSearchParams(window.location.search);
+  const clientParam = params.get('client');
+  if (clientParam === 'props' || clientParam === 'clothes' || clientParam === 'both') {
+    enterClientMode(clientParam);
+  }
+}
+
+// Handle browser back button
+window.addEventListener('popstate', () => {
+  document.getElementById('client-mode').classList.remove('active');
+});
+
+// ── Init ───────────────────────────────────────────────────────────────
+load();
+renderAll();
+checkClientMode();
+</script>
+</body>
+</html>
